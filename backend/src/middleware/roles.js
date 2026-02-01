@@ -5,7 +5,7 @@ const requireRole = (...roles) => (req, res, next) => {
     return next();
   }
 
-  return res.status(403).json({ error: 'Permission denied' });
+  return res.status(403).json({ error: 'You are not allowed to do this' });
 };
 
 module.exports = { requireRole };

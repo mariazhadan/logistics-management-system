@@ -21,7 +21,6 @@ router.post('/login', async (req, res) => {
       'SELECT id, email, password_hash, role FROM users WHERE email = $1',
       [email]
     );
-
     if (result.rowCount === 0) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
@@ -46,13 +45,22 @@ router.post('/login', async (req, res) => {
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return res.json({ token });
+    res.cookie('access_token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      maxAge: 1000 * 60 * 60 * 2, // 2 hours
+      path: '/',
+    });
+
+    return res.json({ ok: true });
   } catch (err) {
     return res.status(500).json({ error: 'Server error' });
   }
 });
 
 router.post('/logout', (req, res) => {
+  res.clearCookie('access_token', { path: '/' });
   res.json({ ok: true });
 });
 
@@ -61,4 +69,3 @@ router.get('/me', auth, (req, res) => {
 });
 
 module.exports = router;
-

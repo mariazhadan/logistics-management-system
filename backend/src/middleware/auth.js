@@ -3,10 +3,9 @@ const jwt = require('jsonwebtoken');
 const JWT_SECRET = process.env.JWT_SECRET;
 
 module.exports = (req, res, next) => {
-  const authHeader = req.headers.authorization || '';
-  const [scheme, token] = authHeader.trim().split(/\s+/);
+  const token = req.cookies && req.cookies.access_token;
 
-  if (!token || !scheme || scheme.toLowerCase() !== 'bearer') {
+  if (!token) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 

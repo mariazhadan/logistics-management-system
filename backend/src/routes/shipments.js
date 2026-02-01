@@ -9,7 +9,18 @@ router.use(auth, requireRole('user', 'moderator', 'admin'));
 
 router.get('/', async (req, res) => {
   try {
-    const result = await db.query('SELECT * FROM shipments ORDER BY created_at DESC');
+    const { search } = req.query || {};
+    let result;
+
+    if (search) {
+      const pattern = `%${search}%`;
+      result = await db.query(
+        'SELECT * FROM shipments WHERE title ILIKE $1 OR destination ILIKE $1 ORDER BY created_at DESC',
+        [pattern]
+      );
+    } else {
+      result = await db.query('SELECT * FROM shipments ORDER BY created_at DESC');
+    }
 
     res.json(result.rows);
   } catch (err) {
