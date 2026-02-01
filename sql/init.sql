@@ -5,7 +5,19 @@ CREATE TABLE users (
     role VARCHAR(50) DEFAULT 'user'
 );
 
+CREATE TABLE warehouses (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    capacity INTEGER NOT NULL
+);
 
+CREATE TABLE vehicles (
+    id SERIAL PRIMARY KEY,
+    plate VARCHAR(20) UNIQUE NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    status VARCHAR(50) DEFAULT 'active'
+);
 
 CREATE TABLE shipments (
     id SERIAL PRIMARY KEY,
@@ -19,6 +31,13 @@ CREATE TABLE shipments (
 
 INSERT INTO users (email, password_hash, role) 
 VALUES ('admin@xpo-logistics.com', 'hash_admin', 'admin');
+
+INSERT INTO warehouses (name, city, capacity) 
+VALUES ('GdyniaLena ', 'Gdynia', 3000),
+       ('Supreme shipment', 'Warsaw', 5000);
+
+INSERT INTO vehicles (plate, type, status) 
+VALUES ('SZ28054', 'MAN TGX 26 460', 'available');
 
 INSERT INTO shipments (title, origin, destination, status, created_by, created_at) 
 VALUES ('Electronics delivery', 'Gdynia', 'Warsaw', 'in_transit', 1, NOW()),

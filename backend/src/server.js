@@ -1,19 +1,21 @@
 require('dotenv').config();
-
 const express = require('express');
 const morgan = require('morgan');
+const app = express();
 
 const authRoutes = require('./routes/auth');
+const warehousesRoutes = require('./routes/warehouses');
 const shipmentsRoutes = require('./routes/shipments');
+const vehiclesRoutes = require('./routes/vehicles');
 const usersRoutes = require('./routes/users');
-
-const app = express();
 
 app.use(morgan('dev'));
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
+app.use('/api/warehouses', warehousesRoutes);
 app.use('/api/shipments', shipmentsRoutes);
+app.use('/api/vehicles', vehiclesRoutes);
 app.use('/api/users', usersRoutes);
 
 const port = process.env.PORT || 3000;
