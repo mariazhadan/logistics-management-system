@@ -140,11 +140,11 @@ if (createShipmentBtn) {
     setMessage('Creating shipment...');
     const suffix = Math.floor(Math.random() * 10000);
     const payload = {
-      title: `Test shipment ${Date.now()}-${suffix}`,
-      origin: 'Gdynia',
-      destination: 'Warsaw',
-      status: 'pending',
-    };
+    title: `Test shipment ${Date.now()}-${suffix}`,
+    origin: 'Gdynia',
+    destination: 'Warsaw',
+    status: 'CREATED',
+  };
 
     const res = await fetch('/api/shipments', {
       method: 'POST',

@@ -1,10 +1,32 @@
 const express = require('express');
+const { body } = require('express-validator');
 const db = require('../db');
 const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { publish } = require('../mqtt');
+const { appLog } = require('../appLog');
+const { validate } = require('../middleware/validate');
 
 const router = express.Router();
+
+const shipmentStatusList = ['CREATED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'];
+const shipmentCreateRules = [
+  body('title').trim().notEmpty().withMessage('title is required'),
+  body('origin').trim().notEmpty().withMessage('origin is required'),
+  body('destination').trim().notEmpty().withMessage('destination is required'),
+  body('status')
+    .trim()
+    .toUpperCase()
+    .isIn(shipmentStatusList)
+    .withMessage(`status must be one of: ${shipmentStatusList.join(', ')}`),
+];
+const shipmentUpdateRules = [
+  body('status')
+    .trim()
+    .toUpperCase()
+    .isIn(shipmentStatusList)
+    .withMessage(`status must be one of: ${shipmentStatusList.join(', ')}`),
+];
 
 router.use(auth, requireRole('user', 'moderator', 'admin'));
 
@@ -30,13 +52,13 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validate(shipmentCreateRules), async (req, res) => {
   try {
     const { title, origin, destination, status } = req.body || {};
     const createdBy = req.user && req.user.id;
     const result = await db.query(
       'INSERT INTO shipments (title, origin, destination, status, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id, title, destination, status, created_at',
-      [title, origin, destination, status || 'pending', createdBy]
+      [title, origin, destination, status || 'CREATED', createdBy]
     );
     const row = result.rows[0];
 
@@ -47,6 +69,14 @@ router.post('/', async (req, res) => {
       status: row.status,
       createdAt: row.created_at,
     });
+    appLog('shipment_created', {
+      id: row.id,
+      title: row.title,
+      destination: row.destination,
+      status: row.status,
+      createdAt: row.created_at,
+      createdBy: createdBy || null,
+    });
 
     res.status(201).json(row);
   } catch (err) {
@@ -55,7 +85,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', validate(shipmentUpdateRules), async (req, res) => {
   try {
     const shipmentId = req.params.id;
     const { status } = req.body || {};
@@ -71,6 +101,11 @@ router.put('/:id', async (req, res) => {
 
     const updatedAt = new Date().toISOString();
     publish('shipments/updated', {
+      id: row.id,
+      status: row.status,
+      updatedAt,
+    });
+    appLog('shipment_updated', {
       id: row.id,
       status: row.status,
       updatedAt,

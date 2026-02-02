@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const auth = require('../middleware/auth');
+const { appLog } = require('../appLog');
 
 const router = express.Router();
 
@@ -53,6 +54,7 @@ router.post('/login', async (req, res) => {
       path: '/',
     });
 
+    appLog('login', { id: user.id, email: user.email, role: user.role });
     return res.json({ ok: true });
   } catch (err) {
     return res.status(500).json({ error: 'Server error' });

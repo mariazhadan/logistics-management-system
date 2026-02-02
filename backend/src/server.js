@@ -1,4 +1,6 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const morgan = require('morgan');
 const app = express();
@@ -11,7 +13,14 @@ const vehiclesRoutes = require('./routes/vehicles');
 const usersRoutes = require('./routes/users');
 const eventsRoutes = require('./routes/events');
 
+const logDir = path.join(__dirname, '..', 'logs');
+if (!fs.existsSync(logDir)) {
+  fs.mkdirSync(logDir, { recursive: true });
+}
+const accessLogStream = fs.createWriteStream(path.join(logDir, 'access.log'), { flags: 'a' });
+
 app.use(morgan('dev'));
+app.use(morgan('combined', { stream: accessLogStream }));
 app.use(cookieParser());
 app.use(express.json());
 

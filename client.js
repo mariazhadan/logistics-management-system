@@ -50,7 +50,7 @@ const createShipment = async (cookie) => {
     title: `Client shipment ${Date.now()}`,
     origin: 'Gdynia',
     destination: 'Warsaw',
-    status: 'pending',
+    status: 'CREATED',
   };
 
   const res = await fetch(`${API_BASE}/api/shipments`, {
