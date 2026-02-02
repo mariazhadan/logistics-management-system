@@ -9,6 +9,7 @@ const warehousesRoutes = require('./routes/warehouses');
 const shipmentsRoutes = require('./routes/shipments');
 const vehiclesRoutes = require('./routes/vehicles');
 const usersRoutes = require('./routes/users');
+const eventsRoutes = require('./routes/events');
 
 app.use(morgan('dev'));
 app.use(cookieParser());
@@ -19,6 +20,7 @@ app.use('/api/warehouses', warehousesRoutes);
 app.use('/api/shipments', shipmentsRoutes);
 app.use('/api/vehicles', vehiclesRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/events', eventsRoutes);
 
 const port = process.env.PORT || 3000;
 if (require.main === module) {

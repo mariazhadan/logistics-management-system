@@ -5,6 +5,9 @@ const meBtn = document.getElementById('meBtn');
 const logoutBtn = document.getElementById('logoutBtn');
 const whoami = document.getElementById('whoami');
 const message = document.getElementById('message');
+const liveShipments = document.getElementById('liveShipments');
+const createShipmentBtn = document.getElementById('createShipmentBtn');
+const sseStatus = document.getElementById('sseStatus');
 
 const setMessage = (text) => {
   message.textContent = text || '';
@@ -25,6 +28,49 @@ const readJson = async (res) => {
     return null;
   }
 };
+
+const addLiveItem = (label, payload) => {
+  const li = document.createElement('li');
+  const time = new Date().toLocaleTimeString();
+  li.textContent = `[${time}] ${label}: ${JSON.stringify(payload)}`;
+  liveShipments.prepend(li);
+
+  const maxItems = 50;
+  while (liveShipments.children.length > maxItems) {
+    liveShipments.removeChild(liveShipments.lastChild);
+  }
+};
+
+const parseEventPayload = (data) => {
+  try {
+    return JSON.parse(data);
+  } catch (_) {
+    return { raw: data };
+  }
+};
+
+if (sseStatus && liveShipments) {
+  sseStatus.textContent = 'SSE: starting...';
+  const es = new EventSource('/api/events/shipments');
+  es.onopen = () => {
+    sseStatus.textContent = 'SSE: connected';
+  };
+  es.onerror = () => {
+    sseStatus.textContent = 'SSE: disconnected';
+  };
+  es.onmessage = (e) => {
+    const payload = parseEventPayload(e.data);
+    addLiveItem('message', payload);
+  };
+  es.addEventListener('shipment_created', (e) => {
+    const payload = parseEventPayload(e.data);
+    addLiveItem('shipment_created', payload);
+  });
+  es.addEventListener('shipment_updated', (e) => {
+    const payload = parseEventPayload(e.data);
+    addLiveItem('shipment_updated', payload);
+  });
+}
 
 const fetchMe = async () => {
   setMessage('');
@@ -88,3 +134,31 @@ logoutBtn.addEventListener('click', async () => {
   setMessage('Logged out');
   setWhoAmI(null);
 });
+
+if (createShipmentBtn) {
+  createShipmentBtn.addEventListener('click', async () => {
+    setMessage('Creating shipment...');
+    const suffix = Math.floor(Math.random() * 10000);
+    const payload = {
+      title: `Test shipment ${Date.now()}-${suffix}`,
+      origin: 'Gdynia',
+      destination: 'Warsaw',
+      status: 'pending',
+    };
+
+    const res = await fetch('/api/shipments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload),
+    });
+    const data = await readJson(res);
+
+    if (!res.ok) {
+      setMessage((data && data.error) || 'Create shipment failed');
+      return;
+    }
+
+    setMessage('Shipment created');
+  });
+}
