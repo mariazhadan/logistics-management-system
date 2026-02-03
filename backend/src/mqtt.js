@@ -42,7 +42,9 @@ client.on('connect', () => {
   });
 });
 
-client.on('message', (topic, message) => {
+const db = require('./db');
+client.on('message', async (topic, message) => {
+  console.log(`MQTT Received: ${topic} -> ${message.toString()}`); 
   const event = topicToEvent[topic];
   if (!event) {
     return;
@@ -52,7 +54,26 @@ client.on('message', (topic, message) => {
   try {
     payload = JSON.parse(message.toString());
   } catch (err) {
-    payload = { raw: message.toString() };
+    console.error('MQTT JSON parse error:', err);
+    return; }
+  if (topic === 'shipments/created') {
+    try {
+       console.log('Attempting to insert shipment into DB...'); 
+       const { id, title, origin, destination, status, created_by } = payload;
+       
+       const exists = await db.query('SELECT 1 FROM shipments WHERE id = $1', [id]);
+       if (exists.rowCount === 0) {
+         await db.query(
+           'INSERT INTO shipments (id, title, origin, destination, status, created_by) VALUES ($1, $2, $3, $4, $5, $6)',
+           [id, title, origin, destination, status || 'CREATED', created_by || 1] 
+         );
+         console.log(`Shipment #${id} inserted into DB.`); 
+       } else {
+         console.log(`Shipment #${id} already exists.`); 
+       }
+    } catch (dbErr) {
+       console.error('MQTT persistence error:', dbErr);
+    }
   }
 
   broadcast(event, payload);

@@ -28,7 +28,7 @@ const shipmentUpdateRules = [
     .withMessage(`status must be one of: ${shipmentStatusList.join(', ')}`),
 ];
 
-router.use(auth, requireRole('user', 'moderator', 'admin'));
+router.use(auth, requireRole('moderator', 'admin'));
 
 router.get('/', async (req, res) => {
   try {

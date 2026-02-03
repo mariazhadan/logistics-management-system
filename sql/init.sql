@@ -2,7 +2,8 @@ CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(50) DEFAULT 'user'
+    role VARCHAR(50) NOT NULL,
+    CONSTRAINT check_roles CHECK (role IN ('admin', 'moderator'))
 );
 
 CREATE TABLE warehouses (
@@ -30,11 +31,12 @@ CREATE TABLE shipments (
 );
 
 INSERT INTO users (email, password_hash, role) 
-VALUES ('admin@xpo-logistics.com', 'hash_admin', 'admin');
+VALUES ('admin@xpo-logistics.com', 'hash_admin', 'admin'),
+('mod@xpo-logistics.com', 'hash_mod', 'moderator');
 
 INSERT INTO warehouses (name, city, capacity) 
 VALUES ('GdyniaLena ', 'Gdynia', 3000),
-       ('Supreme shipment', 'Warsaw', 5000);
+('Supreme shipment', 'Warsaw', 5000);
 
 INSERT INTO vehicles (plate, type, status) 
 VALUES ('SZ28054', 'MAN TGX 26 460', 'available');

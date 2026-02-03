@@ -12,22 +12,61 @@ const warehouseRules = [
   body('capacity').toInt().isInt({ gt: 0 }).withMessage('capacity must be > 0'),
 ];
 
-router.get('/', (req, res) => {
-  res.json([]);
+const db = require('../db');
+router.get('/', auth, requireRole('admin', 'moderator'), async (req, res) => {
+  try {
+    const result = await db.query('SELECT * FROM warehouses ORDER BY id ASC');
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-router.post('/', auth, requireRole('admin'), validate(warehouseRules), (req, res) => {
-  res.json({ ok: true });
+router.post('/', auth, requireRole('admin', 'moderator'), validate(warehouseRules), async (req, res) => {
+  try {
+    const { name, city, capacity } = req.body;
+    const result = await db.query(
+      'INSERT INTO warehouses (name, city, capacity) VALUES ($1, $2, $3) RETURNING *',
+      [name, city, capacity]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-router.put('/:id', auth, requireRole('admin'), validate(warehouseRules), (req, res) => {
-  const warehouseId = req.params.id;
-  res.json({ ok: true });
+router.put('/:id', auth, requireRole('admin', 'moderator'), validate(warehouseRules), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, city, capacity } = req.body;
+    const result = await db.query(
+      'UPDATE warehouses SET name = $1, city = $2, capacity = $3 WHERE id = $4 RETURNING *',
+      [name, city, capacity, id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Warehouse not found' });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-router.delete('/:id', auth, requireRole('admin'), (req, res) => {
-  const warehouseId = req.params.id;
-  res.json({ ok: true });
+router.delete('/:id', auth, requireRole('admin', 'moderator'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await db.query('DELETE FROM warehouses WHERE id = $1', [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Warehouse not found' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 module.exports = router;

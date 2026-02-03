@@ -36,6 +36,19 @@ DELETE: `backend/src/routes/shipments.js` linia 121:
 ```javascript
 router.delete('/:id', async (req, res) => { ... })
 ```
+
+Użytkownicy (Users) - *Tylko dla Administratora*
+Create: `backend/src/routes/users.js` linia 33 (POST /)
+Read: `backend/src/routes/users.js` linia 23 (GET /)
+Update: `backend/src/routes/users.js` linia 52 (PUT /:id)
+Delete: `backend/src/routes/users.js` linia 81 (DELETE /:id) 
+
+Magazyn(Warehouses)
+Create: `backend/src/routes/warehouses.js` linia 16 (POST /)
+Read: `backend/src/routes/warehouses.js` linia 26 (GET /)
+Update: `backend/src/routes/warehouses.js` linia 40 (PUT /:id)
+Delete: `backend/src/routes/warehouses.js` linia 59 (DELETE /:id) 
+
 Wymaganie: Możliwość wyszukania danych wg wzorca.
 Kod: `backend/src/routes/shipments.js` linia 38-43:
 ```javascript
@@ -77,17 +90,29 @@ Frontend (Klient): `frontend/app.js` linia 54:
 const es = new EventSource('/api/events/shipments');
 ```
 
-## Instrukcja MQTT
+Wymaganie:Konfiguracja i wdrożenie na serwerze NGINX:
+Konfiguracja: `nginx/nginx.conf`.
+- Reverse Proxy: Obsługuje trasy `/api/` (kieruje do backendu) i serwuje pliki statyczne Reacta.
+- Specjalna konfiguracja SSE: `nginx/nginx.conf` linia 10 (`proxy_buffering off` dla `/api/events/`).
 
-System wykorzystuje MQTT do powiadamiania o zmianach w przesyłkach. Backend nasłuchuje na tematy `shipments/created` i `shipments/updated` (choć sam też je publikuje dla innych usług) i przekazuje je do klientów frontendowych przez SSE.
+Wymaganie: Wykorzystanie bazy danych (PostgreSQL):
+- Połączenie: `backend/src/db.js`.
+- Schemat: `sql/init.sql` (tabele users, warehouses, shipments, vehicles).
 
-### Jak testować MQTT ręcznie
-Możesz użyć dowolnego klienta MQTT (np. MQTT Explorer lub CLI `mosquitto_pub`) aby wysłać wiadomość, która pojawi się na frontendzie bez odświeżania strony.
+Wymaganie: Szyfrowanie haseł:
+- Kod: `backend/src/routes/users.js` linia 36.
+- iblioteka: `bcryptjs` (algorytm bcrypt).
 
-1.  Upewnij się, że kontenery działają (`docker compose up`).
-2.  Wejdź do kontenera mqtt lub użyj lokalnego klienta, jeśli masz dostęp do portu 1883.
-    ```bash
-    # Przykładowa komenda z poziomu hosta (jeśli masz mosquitto-clients)
-    mosquitto_pub -h localhost -p 1883 -t "shipments/created" -m '{"title":"MQTT Test","status":"CREATED"}'
-    ```
-3.  Jeśli frontend jest otwarty, powinieneś zobaczyć nowe zdarzenie w sekcji "Live shipments".
+Wymaganie: JSON Web Token i Ciasteczka:
+- Generowanie: `backend/src/routes/auth.js` linia 43.
+- Przechowywanie: HttpOnly Cookie (bezpieczne przed XSS), `backend/src/routes/auth.js` linia 49.
+- Weryfikacja: `backend/src/middleware/auth.js`.
+
+Wymaganie: Role użytkowników (RBAC):
+- Definicja ról: 'admin', 'moderator' (baza danych, `sql/init.sql`).
+- Middleware sprawdzający: `backend/src/middleware/roles.js`.
+- Zastosowanie:
+    - Admin: Pełen dostęp (w tym `backend/src/routes/users.js`).
+    - Moderator: Dostęp do zasobów, brak dostępu do użytkowników (np. `backend/src/routes/shipments.js` linia 31).
+
+---

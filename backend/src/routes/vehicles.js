@@ -17,7 +17,7 @@ const vehicleRules = [
     .withMessage('status must be AVAILABLE, IN_USE, or SERVICE'),
 ];
 
-router.get('/', auth, requireRole('user', 'moderator', 'admin'), async (req, res) => {
+router.get('/', auth, requireRole('admin', 'moderator'), async (req, res) => {
   try {
     const result = await db.query('SELECT * FROM vehicles ORDER BY id DESC');
     res.json(result.rows);
@@ -27,7 +27,7 @@ router.get('/', auth, requireRole('user', 'moderator', 'admin'), async (req, res
   }
 });
 
-router.post('/', auth, requireRole('admin'), validate(vehicleRules), async (req, res) => {
+router.post('/', auth, requireRole('admin', 'moderator'), validate(vehicleRules), async (req, res) => {
   try {
     const { plate, type, status } = req.body;
     const result = await db.query(
@@ -41,7 +41,7 @@ router.post('/', auth, requireRole('admin'), validate(vehicleRules), async (req,
   }
 });
 
-router.put('/:id', auth, requireRole('admin'), validate(vehicleRules), async (req, res) => {
+router.put('/:id', auth, requireRole('admin', 'moderator'), validate(vehicleRules), async (req, res) => {
   try {
     const { id } = req.params;
     const { plate, type, status } = req.body;
@@ -61,7 +61,7 @@ router.put('/:id', auth, requireRole('admin'), validate(vehicleRules), async (re
   }
 });
 
-router.delete('/:id', auth, requireRole('admin'), async (req, res) => {
+router.delete('/:id', auth, requireRole('admin', 'moderator'), async (req, res) => {
   try {
     const { id } = req.params;
     const result = await db.query('DELETE FROM vehicles WHERE id = $1', [id]);

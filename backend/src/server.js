@@ -23,6 +23,8 @@ app.use(morgan('dev'));
 app.use(morgan('combined', { stream: accessLogStream }));
 app.use(cookieParser());
 app.use(express.json());
+app.set('etag', false);
+app.disable('view cache');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/warehouses', warehousesRoutes);
