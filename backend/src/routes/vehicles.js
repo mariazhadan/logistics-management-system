@@ -3,6 +3,7 @@ const { body } = require('express-validator');
 const auth = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const { validate } = require('../middleware/validate');
+const db = require('../db');
 
 const router = express.Router();
 
@@ -16,22 +17,64 @@ const vehicleRules = [
     .withMessage('status must be AVAILABLE, IN_USE, or SERVICE'),
 ];
 
-router.get('/', auth, requireRole('user', 'moderator', 'admin'), (req, res) => {
-  res.json([]);
+router.get('/', auth, requireRole('user', 'moderator', 'admin'), async (req, res) => {
+  try {
+    const result = await db.query('SELECT * FROM vehicles ORDER BY id DESC');
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error fetching vehicles:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-router.post('/', auth, requireRole('admin'), validate(vehicleRules), (req, res) => {
-  res.json({ ok: true });
+router.post('/', auth, requireRole('admin'), validate(vehicleRules), async (req, res) => {
+  try {
+    const { plate, type, status } = req.body;
+    const result = await db.query(
+      'INSERT INTO vehicles (plate, type, status) VALUES ($1, $2, $3) RETURNING *',
+      [plate, type, status]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating vehicle:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-router.put('/:id', auth, requireRole('admin'), validate(vehicleRules), (req, res) => {
-  const vehicleId = req.params.id;
-  res.json({ ok: true });
+router.put('/:id', auth, requireRole('admin'), validate(vehicleRules), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { plate, type, status } = req.body;
+    const result = await db.query(
+      'UPDATE vehicles SET plate = $1, type = $2, status = $3 WHERE id = $4 RETURNING *',
+      [plate, type, status, id]
+    );
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Vehicle not found' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating vehicle:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-router.delete('/:id', auth, requireRole('admin'), (req, res) => {
-  const vehicleId = req.params.id;
-  res.json({ ok: true });
+router.delete('/:id', auth, requireRole('admin'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await db.query('DELETE FROM vehicles WHERE id = $1', [id]);
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Vehicle not found' });
+    }
+    
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Error deleting vehicle:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 module.exports = router;

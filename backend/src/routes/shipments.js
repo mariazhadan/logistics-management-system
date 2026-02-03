@@ -118,9 +118,20 @@ router.put('/:id', validate(shipmentUpdateRules), async (req, res) => {
   }
 });
 
-router.delete('/:id', (req, res) => {
-  const shipmentId = req.params.id;
-  res.json({ ok: true });
+router.delete('/:id', async (req, res) => {
+  try {
+    const shipmentId = req.params.id;
+    const result = await db.query('DELETE FROM shipments WHERE id = $1', [shipmentId]);
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Shipment not found' });
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Error is occured:', err);
+    res.status(500).json({ error: 'Server error while deleting shipment' });
+  }
 });
 
 module.exports = router;
